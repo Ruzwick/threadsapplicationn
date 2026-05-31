@@ -1318,6 +1318,11 @@ async function submitPostPage() {
   const content = input.value.trim();
   const imageFile = postPageImageFile;
 
+  if (typeof supabaseClient === "undefined" || !supabaseClient) {
+    setStatus(postT("connectionError", "Connection error. Please reload the page and try again."), "error");
+    return;
+  }
+
   if (!currentUser) {
     setStatus(postT("signInFirstThread", "Sign in first to create a thread."), "error");
     if (typeof signInWithGoogle === "function") signInWithGoogle();
@@ -1435,21 +1440,40 @@ function bindPostPageUI() {
   });
 }
 
+// Run an optional setup step without letting its failure abort init.
+// The composer's own bindings must never depend on page chrome (sidebar,
+// theme, language switcher) succeeding.
+function safeSetup(label, fn) {
+  if (typeof fn !== "function") return;
+  try {
+    fn();
+  } catch (err) {
+    console.error(`[post page] ${label} failed (non-fatal):`, err);
+  }
+}
+
 async function initPostPage() {
   document.body.classList.add("post-only-page");
 
-  if (typeof setupSidebar === "function") setupSidebar();
-  if (typeof setupThemeToggle === "function") setupThemeToggle();
-  if (typeof applyTheme === "function" && typeof getSavedTheme === "function") applyTheme(getSavedTheme());
-  if (typeof setupLanguageSwitcher === "function") setupLanguageSwitcher();
-  if (typeof setupAuthButtons === "function") setupAuthButtons();
-
+  // Bind the composer controls FIRST so Post / Back / gallery / camera always
+  // work, even if optional page chrome below throws.
   bindPostPageUI();
   updatePostCharCount();
   syncPostSubmitState();
 
+  safeSetup("setupSidebar", typeof setupSidebar === "function" ? setupSidebar : null);
+  safeSetup("setupThemeToggle", typeof setupThemeToggle === "function" ? setupThemeToggle : null);
+  safeSetup("applyTheme", (typeof applyTheme === "function" && typeof getSavedTheme === "function")
+    ? () => applyTheme(getSavedTheme()) : null);
+  safeSetup("setupLanguageSwitcher", typeof setupLanguageSwitcher === "function" ? setupLanguageSwitcher : null);
+  safeSetup("setupAuthButtons", typeof setupAuthButtons === "function" ? setupAuthButtons : null);
+
   if (typeof restoreSession === "function") {
-    await restoreSession();
+    try {
+      await restoreSession();
+    } catch (err) {
+      console.error("[post page] restoreSession failed (non-fatal):", err);
+    }
   }
 
   updatePostPageAuthState();
