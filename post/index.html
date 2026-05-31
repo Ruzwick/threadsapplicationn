@@ -309,11 +309,10 @@
     </main>
   </div>
 
-  <!-- Post page globals -->
-  <script>
-    var threads = [];
-    var profiles = [];
-  </script>
+  <!-- Feed state is owned by assets/js/feed.js.
+       Do not predeclare threads/profiles here: classic-script var declarations
+       collide with feed.js top-level let declarations and can stop the composer
+       buttons from binding in the browser. -->
 
   <!-- App Scripts -->
   <script src="/assets/js/config.js?v=post-page-fix-20260531"></script>

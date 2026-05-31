@@ -1408,13 +1408,34 @@ function bindPostPageUI() {
     });
   }
 
+  const openFilePicker = (fileInput, fallbackMessage) => {
+    if (!fileInput) return;
+
+    // Some mobile browsers are picky with programmatic file picker clicks.
+    // showPicker is the modern path; click remains the broad fallback.
+    try {
+      if (typeof fileInput.showPicker === "function") {
+        fileInput.showPicker();
+      } else {
+        fileInput.click();
+      }
+    } catch (err) {
+      console.warn("[post page] file picker could not open:", err);
+      setStatus(fallbackMessage, "error");
+    }
+  };
+
   if (galleryBtn && galleryInput) {
-    galleryBtn.addEventListener("click", () => galleryInput.click());
+    galleryBtn.addEventListener("click", () => {
+      openFilePicker(galleryInput, "Could not open gallery. Try tapping the image button again.");
+    });
     galleryInput.addEventListener("change", handlePostPageImageSelect);
   }
 
   if (cameraBtn && cameraInput) {
-    cameraBtn.addEventListener("click", () => cameraInput.click());
+    cameraBtn.addEventListener("click", () => {
+      openFilePicker(cameraInput, "Could not open camera. Try selecting from gallery instead.");
+    });
     cameraInput.addEventListener("change", handlePostPageImageSelect);
   }
 
